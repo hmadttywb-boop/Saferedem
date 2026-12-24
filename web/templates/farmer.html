@@ -1,0 +1,42 @@
+{% extends 'base.html' %}{% from 'ui.html' import token, field, city, select, badge, bars, action %}
+{% block main %}
+<h1>لوحة المزارع</h1>
+{% set urgent = alerts|selectattr('level','in',['high','expired'])|list %}
+<section class="stats"><div><b>{{ crops|length }}</b>دفعات</div><div><b>{{ crops|sum(attribute='0.remaining')|n }}</b>كجم متبقٍ</div><div><b>{{ orders|selectattr('status','in',['pending'])|list|length }}</b>طلبات جديدة</div><div><b>{{ urgent|length }}</b>تنبيهات عاجلة</div></section>
+{% for a in urgent %}<div class="flash warnbox">{{ a.crop.crop_type }}: {{ a.label }} ({{ a.crop.remaining|n }} كجم). <a href="/farmer/surplus/{{ a.crop.id }}">صرّف الفائض ←</a></div>{% endfor %}
+
+<div class="panel"><h2>محاصيلي</h2><div class="scroll"><table><tr><th>المحصول</th><th>الكلي</th><th>المباع</th><th>المتبقي</th><th>السعر</th><th>التحقق</th><th></th></tr>
+{% for c,s in crops %}<tr><td>{{ c.icon }} {{ c.crop_type }} {{ c.variety }}</td><td>{{ c.qty_kg|n }}</td><td>{{ c.sold_kg|n }}</td><td>{{ c.remaining|n }}</td><td>{{ c.price|n }}</td><td>{{ badge(s) }}</td><td><a class="btn small" href="/farmer/crop/{{ c.id }}">إدارة</a> <a class="btn small ghost" href="/farmer/surplus/{{ c.id }}">فائض</a></td></tr>
+{% else %}<tr><td colspan="7">لا توجد محاصيل بعد</td></tr>{% endfor %}</table></div></div>
+
+<div class="panel"><h2>طلبات الشراء</h2><div class="scroll"><table><tr><th>#</th><th>المشتري</th><th>المحصول</th><th>كجم</th><th>السعر</th><th>الحالة</th></tr>
+{% for o in orders %}<tr><td><a href="/order/{{ o.id }}">{{ o.id }}</a></td><td>{{ o.buyer }}</td><td>{{ o.crop_type }}</td><td>{{ o.qty_kg|n }}</td><td>{{ o.price|n }}</td><td><a href="/order/{{ o.id }}">{{ ost[o.status] }}</a></td></tr>{% else %}<tr><td colspan="6">لا توجد طلبات</td></tr>{% endfor %}</table></div></div>
+
+{% if contracts %}<div class="panel"><h2>عقود التوريد</h2>{% for k in contracts %}<p>{{ k.buyer }}: {{ k.qty_kg|n }} كجم {{ k.crop_type }} كل {{ k.every_days }} يوم بسعر {{ k.price|n }} ({{ k.start }} → {{ k.end }}) <b>{{ {'proposed':'مقترح','active':'ساري','rejected':'مرفوض','cancelled':'ملغى'}[k.status] }}</b>
+{% if k.status=='proposed' %}{{ action('/contracts','accept','قبول',csrf,k.id) }}{{ action('/contracts','reject','رفض',csrf,k.id,'ghost') }}{% elif k.status=='active' %}{{ action('/contracts','cancel','إلغاء',csrf,k.id,'ghost') }}{% endif %}</p>{% endfor %}</div>{% endif %}
+
+<div class="panel"><h2>المبيعات المكتملة (د.ل)</h2>{{ bars(sales,'د.ل') }}</div>
+
+{% if farms %}
+<details class="panel" {% if not crops %}open{% endif %}><summary>➕ إضافة محصول (دفعة إنتاج جديدة)</summary>
+<form method="post" action="/crops" enctype="multipart/form-data" class="form cols">{{ token(csrf) }}
+  <label>المزرعة<select name="farm_id">{% for f in farms %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}</select></label>
+  <label>نوع المحصول<select name="crop_type">{% for t in crop_types %}<option>{{ t.name }}</option>{% endfor %}</select></label>
+  {{ field('variety','الصنف','text','',false) }}{{ field('qty','الكمية','number') }}{{ select('unit','الوحدة',[('kg','كيلوغرام'),('ton','طن')]) }}
+  {{ field('price','السعر (د.ل للكيلو)','number') }}{{ field('min_order_kg','أقل طلب (كجم)','number','',false) }}
+  {{ field('harvest_date','تاريخ الحصاد','date',today,true,'max="%s"'|format(today)) }}
+  {{ select('storage','التخزين',[('ambient','خارج التبريد'),('cold','مبرد')]) }}{{ select('transport','النقل',[('covered','مغطى'),('open','مكشوف'),('refrigerated','مبرد')]) }}
+  {{ field('photo','صورة المنتج','file','',false,'accept="image/*"') }}<button class="btn">إضافة</button>
+</form></details>
+{% else %}<p class="warnbox flash">ابدأ بتسجيل مزرعتك لتتمكن من إضافة المحاصيل.</p>{% endif %}
+
+<details class="panel" {% if not farms %}open{% endif %}><summary>🌾 بيانات المزارع</summary>
+{% for f in farms + [none] %}
+<form method="post" action="/farm" class="form cols">{{ token(csrf) }}{% if f %}<input type="hidden" name="id" value="{{ f.id }}">{% endif %}
+  <h3>{{ f.name if f else 'مزرعة جديدة' }}</h3>
+  {{ field('name','اسم المزرعة','text',f.name if f else '') }}{{ city(f.city if f else user.city) }}
+  {{ field('lat','خط العرض (اختياري)','number',f.lat if f else '',false) }}{{ field('lng','خط الطول (اختياري)','number',f.lng if f else '',false) }}
+  {{ field('area_ha','المساحة (هكتار)','number',f.area_ha if f else '',false) }}{{ field('description','الوصف','text',f.description if f else '',false) }}
+  <button class="btn">حفظ</button>
+</form>{% endfor %}</details>
+{% endblock %}

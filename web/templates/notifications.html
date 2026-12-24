@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% from 'ui.html' import token %}
+{% block main %}
+<h1>الإشعارات</h1><form method="post">{{ token(csrf) }}<button class="btn small ghost">تعليم الكل كمقروء</button></form>
+{% for n in rows %}<div class="panel {{ 'unread' if not n.is_read }}">{% if n.link %}<a href="{{ n.link }}">{{ n.text }}</a>{% else %}{{ n.text }}{% endif %}<br><small class="muted">{{ n.created_at }}</small></div>{% else %}<p class="muted">لا توجد إشعارات.</p>{% endfor %}
+{% endblock %}

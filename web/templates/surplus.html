@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% from 'ui.html' import token, field, action %}
+{% block main %}
+<h1>إدارة فائض {{ c.crop_type }} ({{ c.remaining|n }} كجم)</h1>
+<div class="panel"><b class="lvl {{ a.level }}">{{ a.label }}</b> · متبقٍ {{ a.left|n }} يوم تقديرياً · الثقة {{ a.confidence }}{% if a.cold %} · <b>يُنصح بالتبريد</b>{% endif %}
+{% if a.missing %}<p class="muted">تقدير أولي. ينقص: {{ a.missing|join('، ') }}</p>{% endif %}</div>
+<div class="grid three">
+<div class="panel"><h2>① البيع السريع</h2>
+  <p>السعر الحالي {{ c.price|n }} د.ل. {% if a.discount %}المقترح {{ suggested|n }} (خصم {{ a.discount }}% حسب قاعدة الأولوية){% else %}لا يلزم خصم حالياً{% endif %}</p>
+  <form method="post" class="form">{{ token(csrf) }}{{ field('price','سعر التصريف','number',suggested) }}<button class="btn" name="do" value="quick">اعرض وأشعر المشترين</button></form>
+  <h3>مشترون مقترحون</h3>{% for b in buyers %}<p>{{ b.user.name }} <span class="muted">{{ b.why }} · {{ b.user.phone }}</span></p>{% else %}<p class="muted">لا توجد بيانات كافية للاقتراح.</p>{% endfor %}</div>
+<div class="panel"><h2>② التخزين والتبريد</h2>
+  {% for w,free,dist in stores %}<p><b>{{ w.name }}</b><br><span class="muted">{{ w.city }} · حوالي {{ dist }} كم · متاح {{ free|n }} كجم · {{ w.fee }} د.ل/كجم/يوم</span></p>{% endfor %}
+  {% if stores %}<form method="post" class="form" data-cost>{{ token(csrf) }}<label>المخزن<select name="warehouse_id">{% for w,free,dist in stores %}<option value="{{ w.id }}" data-fee="{{ w.fee }}">{{ w.name }}</option>{% endfor %}</select></label>
+  {{ field('qty','الكمية (كجم)','number',c.remaining) }}{{ field('days','المدة (أيام)','number',7) }}{{ field('start','البداية','date',today) }}<p>التكلفة التقديرية: <b data-total>—</b> د.ل</p><button class="btn" name="do" value="store">طلب حجز</button></form>
+  {% else %}<p class="muted">لا توجد مخازن مناسبة لهذا المحصول حالياً.</p>{% endif %}</div>
+<div class="panel"><h2>③ التوزيع الاجتماعي</h2>
+  {% if blockers %}<div class="flash bad">غير مؤهل للتبرع:<ul>{% for b in blockers %}<li>{{ b }}</li>{% endfor %}</ul></div>
+  {% else %}<form method="post" class="form">{{ token(csrf) }}{{ field('qty','الكمية (كجم)','number') }}<button class="btn" name="do" value="donate">اعرض للجمعيات</button></form>{% endif %}
+</div></div>
+<div class="panel"><h2>التبرعات والحجوزات لهذه الدفعة</h2>
+{% for d in q_donations(c.id) %}<p>تبرع {{ d.qty_kg|n }} كجم: {{ DONATION[d.status] }} {{ d.ngo or '' }}
+{% if d.status=='requested' %}{{ action('/donation/%d'|format(d.id),'approve','موافقة',csrf) }}{% endif %}{% if d.status in ('offered','requested','approved') %}{{ action('/donation/%d'|format(d.id),'cancel','إلغاء',csrf,cls='ghost') }}{% endif %}</p>{% endfor %}
+{% for b in q_bookings(c.id) %}<p>حجز {{ b.qty_kg|n }} كجم في {{ b.name }} ({{ b.start }} → {{ b.end }}) {{ b.cost|n }} د.ل: {{ BOOKING[b.status] }}
+{% if b.status in ('requested','approved') %}{{ action('/booking/%d'|format(b.id),'cancel','إلغاء',csrf,cls='ghost') }}{% endif %}</p>{% endfor %}
+</div>
+{% endblock %}

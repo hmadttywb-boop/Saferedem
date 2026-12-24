@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% from 'ui.html' import card %}
+{% block main %}
+<section class="hero">
+  <div>
+    <h1>{{ txt.hero_title }}</h1>
+    <p>{{ txt.hero_text }}</p>
+    <a class="btn big" href="/register">ابدأ الآن</a> <a class="btn big ghost" href="/market">استكشف المحاصيل</a>
+  </div>
+</section>
+<section class="stats">
+  <div><b>{{ stats.farmers|n }}</b>مزارع</div><div><b>{{ stats.crops|n }}</b>منتج متاح</div>
+  <div><b>{{ stats.deals|n }}</b>صفقة مكتملة</div><div><b>{{ stats.saved|n }}</b>كجم فائض أُنقذ</div>
+</section>
+<section><h2>أحدث المحاصيل</h2>
+  <div class="grid">{% for c, s in latest %}{{ card(c, s) }}{% else %}<p class="muted">لا توجد محاصيل معروضة بعد.</p>{% endfor %}</div>
+</section>
+<section><h2>كيف تعمل المنظومة؟</h2>
+  <ol class="steps"><li><b>سجّل</b>مزرعتك ومحاصيلك والمبيدات المستخدمة</li><li><b>افحص</b>دفعتك لدى مختبر معتمد واحصل على رمز QR</li><li><b>بع</b>للتجار والمطاعم مع التفاوض على السعر</li><li><b>أنقذ</b>الفائض ببيع سريع أو تبريد أو تبرع</li></ol>
+</section>
+<section class="split"><div><h2>التنبؤ بالفائض الزراعي</h2><p>{{ txt.forecast_text }}</p><a class="btn" href="/forecast">تحليل محاصيلي</a></div><div class="emoji">📊</div></section>
+<section class="split"><div><h2>سلامة الغذاء والتحقق</h2><p>{{ txt.safety_text }}</p>
+  <form action="/verify" class="row"><input name="code" placeholder="رمز الدفعة" required><button class="btn">تحقق</button></form></div><div class="emoji">🔬</div></section>
+<section class="impact"><h2>الأثر الاجتماعي والبيئي</h2>
+  <div class="grid three"><div><span>♻️</span><h3>هدر أقل</h3><p>تنبيه مبكر وتصريف سريع قبل التلف.</p></div><div><span>🤝</span><h3>تكافل</h3><p>فائض مؤهل للاستهلاك يصل إلى الجمعيات بتوثيق كامل.</p></div><div><span>💧</span><h3>موارد محفوظة</h3><p>كل كيلوغرام يُنقذ يعني ماءً وجهداً لم يضيعا.</p></div></div>
+</section>
+{% endblock %}

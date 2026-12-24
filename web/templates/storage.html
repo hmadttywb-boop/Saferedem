@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% from 'ui.html' import token, field, city, action, bars %}
+{% block main %}
+<h1>لوحة التخزين والتبريد</h1>
+<div class="panel"><h2>السعة المتاحة اليوم</h2>{% set chart=[] %}{% for w,free in stores %}{% set _=chart.append({'label':w.name,'v':free}) %}{% endfor %}{{ bars(chart,'كجم') }}</div>
+<div class="panel"><h2>الحجوزات والمنتجات المخزنة</h2><div class="scroll"><table><tr><th>المخزن</th><th>المحصول</th><th>المزارع</th><th>كجم</th><th>الدخول</th><th>الخروج</th><th>د.ل</th><th>الحالة</th><th></th></tr>
+{% for b in bookings %}{% set u='/booking/%d'|format(b.id) %}<tr><td>{{ b.warehouse }}</td><td>{{ b.crop_type }}</td><td>{{ b.farmer }} {{ b.phone }}</td><td>{{ b.qty_kg|n }}</td><td>{{ b.start }}</td><td>{{ b.released_on or b.end }}</td><td>{{ b.cost|n }}</td><td>{{ BOOKING[b.status] }}</td><td>
+{% if b.status=='requested' %}{{ action(u,'approve','موافقة',csrf) }}{{ action(u,'reject','رفض',csrf,cls='ghost') }}{% elif b.status=='approved' %}{{ action(u,'store','استلام',csrf) }}{% elif b.status=='stored' %}{{ action(u,'release','إخراج',csrf) }}{% endif %}</td></tr>{% else %}<tr><td colspan="9">لا توجد حجوزات</td></tr>{% endfor %}</table></div></div>
+{% for w,free in stores + [(none,0)] %}
+<details class="panel" {% if not stores %}open{% endif %}><summary>{{ w.name if w else '➕ مخزن جديد' }}</summary>
+<form method="post" action="/warehouse" class="form cols">{{ token(csrf) }}{% if w %}<input type="hidden" name="id" value="{{ w.id }}">{% endif %}
+{{ field('name','اسم المخزن','text',w.name if w else '') }}{{ city(w.city if w else user.city) }}{{ field('lat','خط العرض (اختياري)','number',w.lat if w else '',false) }}{{ field('lng','خط الطول (اختياري)','number',w.lng if w else '',false) }}
+{{ field('capacity_kg','السعة (كجم)','number',w.capacity_kg if w else '') }}{{ field('used_outside_kg','مشغول خارج المنصة (كجم)','number',w.used_outside_kg if w else 0) }}{{ field('fee','الرسوم د.ل/كجم/يوم','number',w.fee if w else '') }}
+{{ field('temp_min','أدنى حرارة','number',w.temp_min if w else '',false) }}{{ field('temp_max','أعلى حرارة','number',w.temp_max if w else '',false) }}
+<fieldset><legend>المحاصيل المناسبة</legend>{% for t in crop_types %}<label class="check"><input type="checkbox" name="types" value="{{ t.name }}" {% if w and t.name in w.crop_types.split(',') %}checked{% endif %}> {{ t.name }}</label>{% endfor %}</fieldset>
+<label class="check"><input type="checkbox" name="active" {% if not w or w.active %}checked{% endif %}> يستقبل الحجوزات</label><button class="btn">حفظ</button></form></details>
+{% endfor %}
+{% endblock %}

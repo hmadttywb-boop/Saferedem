@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% from 'ui.html' import badge, token, field, action %}
+{% block main %}
+<div class="two">
+  <div>{% if c.photo %}<img class="cover" src="/uploads/{{ c.photo }}" alt="{{ c.crop_type }}">{% else %}<div class="ph-img tall"><span>{{ c.icon }}</span><small>لا توجد صورة</small></div>{% endif %}</div>
+  <div class="panel">
+    <h1>{{ c.crop_type }} {{ c.variety }}</h1>{{ badge(s) }}
+    <p class="price">{{ c.price|n }} <small>د.ل / كجم</small></p>
+    <dl><dt>المتاح</dt><dd>{{ c.remaining|n }} كجم</dd><dt>أقل طلب</dt><dd>{{ c.min_order_kg|n }} كجم</dd><dt>الحصاد</dt><dd>{{ c.harvest_date }}</dd>
+    <dt>المزرعة</dt><dd>{{ c.farm }}، {{ c.city }}</dd><dt>البائع</dt><dd>{{ c.seller }}{% if user %} · {{ c.seller_phone }}{% endif %}</dd></dl>
+    <a href="/verify/{{ c.batch_code }}">صفحة التحقق ورمز QR ←</a>
+    {% if user and user.role in ('trader','restaurant') %}
+      {{ action('/favorite/%d'|format(c.farmer_id),'fav', 'إزالة من المفضلين' if fav else '☆ إضافة المورد للمفضلين', csrf, cls='ghost') }}
+    {% endif %}
+  </div>
+</div>
+{% if user and user.role in ('trader','restaurant') and sellable %}
+<form method="post" action="/order/new/{{ c.id }}" class="panel form">{{ token(csrf) }}
+  <h2>طلب شراء (بالتجزئة أو بالجملة)</h2>
+  {% if s[0] != 'ok' %}<p class="warn">هذه الدفعة ليست بحالة «مطابق». اطلع على صفحة التحقق قبل الشراء.</p>{% endif %}
+  {{ field('qty','الكمية','number') }}
+  <label>الوحدة<select name="unit"><option value="kg">كيلوغرام</option><option value="ton">طن</option></select></label>
+  {{ field('price','سعرك المقترح للكيلو (اتركه فارغاً لقبول المعلن)','number','',false) }}
+  {{ field('note','ملاحظة','text','',false) }}
+  <button class="btn">إرسال الطلب</button>
+</form>
+{% elif not user %}<p class="panel"><a href="/login?next=/crop/{{ c.id }}">سجل الدخول كتاجر أو مطعم</a> لطلب الشراء.</p>{% endif %}
+{% endblock %}

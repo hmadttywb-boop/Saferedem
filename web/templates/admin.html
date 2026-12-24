@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% from 'ui.html' import bars %}
+{% block main %}
+<h1>لوحة الإدارة</h1>{% include 'admin_nav.html' %}
+{% if pending %}<div class="flash warnbox">{{ pending }} حساب بانتظار الاعتماد. <a href="/admin/users">راجعها</a></div>{% endif %}
+{% if complaints %}<div class="flash warnbox">{{ complaints }} شكوى مفتوحة. <a href="/admin/complaints">راجعها</a></div>{% endif %}
+<section class="stats wrap">{% for label, v in stats %}<div><b>{{ v|n }}</b>{{ label }}</div>{% endfor %}</section>
+<div class="two"><div class="panel"><h2>الكميات حسب المحصول</h2>{{ bars(by_type,'كجم') }}</div><div class="panel"><h2>المستخدمون حسب النوع</h2>{{ bars(by_role) }}</div></div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% from 'ui.html' import card, select, city, field %}
+{% block main %}
+<h1>السوق الزراعي</h1>
+<form class="panel filters" method="get">
+  <label>المحصول<select name="type"><option value="">الكل</option>{% for t in crop_types %}<option {% if request.args.type==t.name %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></label>
+  {{ city(request.args.city, 'كل المدن') }}
+  {{ field('max_price','أقصى سعر (د.ل/كجم)','number',request.args.max_price,false) }}
+  {{ field('min_qty','أقل كمية متاحة (كجم)','number',request.args.min_qty,false) }}
+  {{ select('safety','حالة التحقق',[('ok','مطابق'),('pending','قيد الفحص'),('none','غير مفحوص'),('stale','يلزم فحص جديد')],request.args.safety,'الكل') }}
+  {{ select('sort','الترتيب',[('new','الأحدث'),('price','الأرخص (للمقارنة)'),('harvest','أحدث حصاد')],request.args.sort) }}
+  <button class="btn">بحث</button>
+</form>
+<div class="grid">{% for c, s in rows %}{{ card(c, s) }}{% else %}<p class="muted">لا توجد نتائج مطابقة.</p>{% endfor %}</div>
+{% endblock %}

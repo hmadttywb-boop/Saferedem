@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% from 'ui.html' import token, field, city %}
+{% block main %}
+<form method="post" class="panel form narrow">{{ token(csrf) }}
+{% if mode=='register' %}
+  <h1>إنشاء حساب</h1>
+  <label>نوع الحساب<select name="role">{% for k,v in ROLES.items() if k!='admin' %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+  {{ field('name','الاسم أو اسم الجهة') }}{{ field('phone','الهاتف','tel') }}{{ city('طرابلس') }}
+  {{ field('email','البريد الإلكتروني','email') }}{{ field('password','كلمة المرور (8 خانات، حروف وأرقام)','password','',true,'minlength="8" autocomplete="new-password"') }}
+  <button class="btn">إنشاء الحساب</button><p class="muted">حسابات المختبرات والمخازن والجمعيات تحتاج اعتماد الإدارة. <a href="/login">لدي حساب</a></p>
+{% else %}
+  <h1>تسجيل الدخول</h1>
+  {{ field('email','البريد الإلكتروني','email') }}{{ field('password','كلمة المرور','password') }}
+  <button class="btn">دخول</button><p class="muted"><a href="/register">إنشاء حساب جديد</a> · نسيت كلمة المرور؟ تواصل مع الإدارة.</p>
+{% endif %}
+</form>
+{% endblock %}

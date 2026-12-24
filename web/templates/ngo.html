@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% from 'ui.html' import token, field, action %}
+{% block main %}
+<h1>لوحة الجمعية</h1>
+<section class="stats"><div><b>{{ offers|length }}</b>تبرعات متاحة</div><div><b>{{ mine|selectattr('status','in',['received','distributed'])|sum(attribute='qty_kg')|n }}</b>كجم مستلم</div><div><b>{{ mine|selectattr('status','equalto','distributed')|sum(attribute='beneficiaries')|n }}</b>مستفيد</div></section>
+<div class="panel"><h2>فائض متاح ومؤهل</h2>{% for d in offers %}<p>{{ d.qty_kg|n }} كجم {{ d.crop_type }} · {{ d.farm }}، {{ d.city }} · <a href="/verify/{{ d.batch_code }}">نتيجة الفحص</a> {{ action('/donation/%d'|format(d.id),'request','طلب الاستلام',csrf) }}</p>{% else %}<p class="muted">لا توجد عروض حالياً.</p>{% endfor %}</div>
+{% for d in mine %}<div class="panel"><b>{{ d.qty_kg|n }} كجم {{ d.crop_type }}</b> · {{ d.farm }} · {{ d.phone }} · {{ DONATION[d.status] }}
+{% if d.inspection %}<p class="muted">فحص الاستلام: {{ d.inspection }}</p>{% endif %}{% if d.distributed_on %}<p class="muted">وُزع {{ d.distributed_on }} على {{ d.beneficiaries }}: {{ d.distribution_note }}</p>{% endif %}
+{% if d.status=='approved' %}<form method="post" action="/donation/{{ d.id }}" class="form">{{ token(csrf) }}{{ field('inspection','ملاحظات فحص الجودة أو سبب الرفض') }}<label class="check"><input type="checkbox" name="checked"> فحصت المنتج ظاهرياً وهو سليم</label><button class="btn" name="do" value="receive">توثيق الاستلام</button><button class="btn ghost" name="do" value="refuse">رفض الاستلام</button></form>
+{% elif d.status=='received' %}<form method="post" action="/donation/{{ d.id }}" class="form">{{ token(csrf) }}{{ field('beneficiaries','عدد المستفيدين','number') }}{{ field('note','مكان وتفاصيل التوزيع') }}<button class="btn" name="do" value="distribute">توثيق التوزيع</button></form>{% endif %}</div>{% endfor %}
+{% endblock %}

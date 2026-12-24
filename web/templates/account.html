@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from 'ui.html' import token, field, city %}
+{% block main %}
+<h1>حسابي</h1>
+<div class="two">
+<form method="post" class="panel form">{{ token(csrf) }}<h2>البيانات</h2>{{ field('name','الاسم','text',user.name) }}{{ field('phone','الهاتف','tel',user.phone) }}{{ city(user.city) }}<button class="btn">حفظ</button></form>
+<form method="post" class="panel form">{{ token(csrf) }}<input type="hidden" name="do" value="password"><h2>كلمة المرور</h2>{{ field('old','الحالية','password') }}{{ field('password','الجديدة','password') }}<button class="btn">تغيير</button></form></div>
+{% if user.role in ('farmer','trader','restaurant') %}<div class="panel"><h2>الاشتراك (اختياري)</h2>{% if sub %}<p>ساري حتى {{ sub.end }}</p>{% else %}<form method="post" action="/subscribe">{{ token(csrf) }}<button class="btn">اشتراك شهر</button></form>{% endif %}</div>{% endif %}
+<div class="panel"><h2>المستحقات للمنصة</h2>{% for t in dues %}<p>{{ t.created_at[:10] }} · {{ t.amount|n }} د.ل · {{ {'due':'مستحق','paid':'مدفوع','void':'ملغى'}[t.status] }} <span class="muted">{{ t.ref }}</span></p>{% else %}<p class="muted">لا يوجد</p>{% endfor %}</div>
+<div class="panel"><h2>الشكاوى</h2>{% for c in complaints %}<p><b>{{ c.subject }}</b>: {{ c.reply or 'بانتظار الرد' }}</p>{% endfor %}
+<form method="post" class="form">{{ token(csrf) }}<input type="hidden" name="do" value="complaint">{{ field('subject','الموضوع') }}<label>التفاصيل<textarea name="body" required maxlength="2000"></textarea></label><button class="btn">إرسال</button></form></div>
+{% endblock %}

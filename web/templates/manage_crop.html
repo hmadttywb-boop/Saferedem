@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% from 'ui.html' import token, field, select, badge %}
+{% block main %}
+<h1>{{ c.icon }} {{ c.crop_type }} {{ c.variety }} {{ badge(s) }}</h1>
+<p>المتبقي {{ c.remaining|n }} من {{ c.qty_kg|n }} كجم · مباع {{ c.sold_kg|n }} · متبرع {{ c.donated_kg|n }} · تالف {{ c.lost_kg|n }} · <a href="/verify/{{ c.batch_code }}">صفحة التحقق و QR</a> · <a href="/farmer/surplus/{{ c.id }}">إدارة الفائض</a></p>
+{% if phi %}<p class="flash bad">الحصاد تم قبل انتهاء فترة أمان المبيد «{{ phi }}».</p>{% endif %}
+<div class="panel"><b>التقدير: {{ a.label }}</b> · المتبقي من العمر التقديري {{ a.left|n }} يوم · الثقة {{ a.confidence }}</div>
+<div class="two">
+<form method="post" enctype="multipart/form-data" class="panel form">{{ token(csrf) }}<h2>تحديث الحالة</h2>
+  {{ field('price','السعر','number',c.price) }}{{ select('status','الحالة',[('available','معروض'),('hidden','مخفي'),('unfit','غير صالح للاستهلاك')],c.status) }}
+  {{ select('storage','التخزين',[('ambient','خارج التبريد'),('cold','مبرد')],c.storage) }}{{ select('transport','النقل',[('covered','مغطى'),('open','مكشوف'),('refrigerated','مبرد')],c.transport) }}
+  <label class="check"><input type="checkbox" name="surplus" {% if c.surplus %}checked{% endif %}> يوجد فائض يحتاج تصريفاً</label>
+  {{ field('photo','تغيير الصورة','file','',false,'accept="image/*"') }}<button class="btn" name="do" value="update">حفظ</button></form>
+<div>
+<form method="post" class="panel form">{{ token(csrf) }}<h2>بيع خارج المنصة أو تلف</h2>{{ field('kg','الكمية (كجم)','number') }}<button class="btn" name="do" value="sold">تسجيل بيع</button><button class="btn ghost" name="do" value="lost">تسجيل تالف</button></form>
+<form method="post" class="panel form">{{ token(csrf) }}<h2>قراءة الحرارة والرطوبة</h2>{{ field('temp','الحرارة °م','number') }}{{ field('humidity','الرطوبة %','number','',false) }}<button class="btn" name="do" value="reading">حفظ</button></form>
+</div></div>
+<div class="panel"><h2>المبيدات المستخدمة</h2><div class="scroll"><table><tr><th>المبيد</th><th>المادة</th><th>التاريخ</th><th>الجرعة</th><th>فترة الأمان</th></tr>{% for p in pests %}<tr><td>{{ p.name }}</td><td>{{ p.ingredient }}</td><td>{{ p.applied_on }}</td><td>{{ p.dose }}</td><td>{{ p.phi_days }}</td></tr>{% else %}<tr><td colspan="5">لا يوجد</td></tr>{% endfor %}</table></div>
+<form method="post" class="form cols">{{ token(csrf) }}{{ field('name','اسم المبيد') }}{{ field('ingredient','المادة الفعالة','text','',false) }}{{ field('applied_on','تاريخ الاستخدام','date',today) }}{{ field('dose','الجرعة','text','',false) }}{{ field('phi_days','فترة الأمان (أيام، حسب ملصق المبيد)','number') }}<button class="btn" name="do" value="pesticide">إضافة</button></form></div>
+<div class="two">
+<div class="panel"><h2>المستندات</h2>{% for d in docs %}<p><a href="/uploads/{{ d.filename }}">{{ d.title }}</a> <span class="muted">{{ d.created_at[:10] }}</span></p>{% endfor %}
+<form method="post" enctype="multipart/form-data" class="form">{{ token(csrf) }}{{ field('title','عنوان المستند') }}{{ field('file','ملف PDF أو صورة','file') }}<button class="btn" name="do" value="document">رفع</button></form>
+<p class="muted">المستندات التي ترفعها لا تغيّر حالة التحقق؛ الحالة تصدر من المختبر فقط.</p></div>
+<div class="panel"><h2>الفحص المخبري</h2>{% for t in tests %}<p>{{ t.lab }}: {{ {'requested':'مرسل','accepted':'مقبول','sampled':'أُخذت العينة','completed':'اكتمل','rejected':'مرفوض'}[t.status] }} <span class="muted">{{ t.created_at[:10] }}</span></p>{% endfor %}
+<form method="post" class="form">{{ token(csrf) }}<label>المختبر<select name="lab_id">{% for l in labs %}<option value="{{ l.id }}">{{ l.name }} - {{ l.city }}</option>{% endfor %}</select></label>{{ field('notes','ملاحظات','text','',false) }}<button class="btn" name="do" value="test">طلب فحص</button></form></div>
+</div>
+{% endblock %}

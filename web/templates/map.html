@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% from 'ui.html' import city, select %}
+{% block main %}
+<h1>الخريطة الزراعية</h1>
+<form class="panel filters">{{ city(request.args.city,'كل المدن') }}
+{% set reg=[] %}{% for r in regions %}{% set _=reg.append((r,r)) %}{% endfor %}{{ select('region','المنطقة',reg,request.args.region,'كل المناطق') }}
+<label>المحصول<select name="type"><option value="">الكل</option>{% for t in crop_types %}<option {% if request.args.type==t.name %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></label>
+{{ select('layer','الطبقة',[('farm','المزارع'),('crop','المحاصيل'),('store','مخازن التبريد'),('lab','المختبرات'),('buyer','المشترون')],request.args.layer,'الكل') }}<button class="btn">تصفية</button></form>
+<div class="legend"><span class="farm">مزرعة</span><span class="crop">محصول</span><span class="store">تبريد</span><span class="lab">مختبر</span><span class="buyer">مشترٍ{% if not user %} (للمسجلين){% endif %}</span></div>
+<div class="panel"><svg class="map" viewBox="0 0 900 880" role="img" aria-label="خريطة ليبيا" data-map><polygon points="{{ outline }}"/>
+{% for n,x,y in labels %}<text x="{{ x }}" y="{{ y+24 }}">{{ n }}</text>{% endfor %}
+{% for p in pts %}<circle class="pt {{ p.layer }}" cx="{{ p.x }}" cy="{{ p.y }}" r="8" data-info="{{ p.name }} · {{ p.city }}" data-link="{{ p.link }}" tabindex="0"><title>{{ p.name }} · {{ p.city }}</title></circle>{% endfor %}</svg>
+<div class="row"><button class="btn small ghost" data-zoom="in">تكبير</button><button class="btn small ghost" data-zoom="out">تصغير</button><button class="btn small ghost" data-zoom="reset">الكل</button></div>
+<p data-mapinfo>اضغط على نقطة لعرض تفاصيلها.</p><p class="muted">حدود توضيحية تقريبية، والمواقع غير المحددة بدقة تظهر عند مركز المدينة.</p></div>
+<div class="panel"><h2>{{ pts|length }} موقع</h2>{% for p in pts %}<p>{% if p.link %}<a href="{{ p.link }}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %} <span class="muted">{{ p.city }}</span></p>{% endfor %}</div>
+{% endblock %}

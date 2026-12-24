@@ -1,0 +1,21 @@
+{% extends 'base.html' %}{% from 'ui.html' import token, field, select, action %}
+{% block main %}
+<h1>طلب فحص #{{ r.id }}: {{ c.crop_type }}</h1>
+<div class="panel"><p>{{ c.farm }} · {{ c.city }} · حصاد {{ c.harvest_date }} · الدفعة <code>{{ c.batch_code }}</code><br>{{ r.notes }}</p>
+<p><b>المبيدات المسجلة:</b> {% for p in pests %}{{ p.name }} ({{ p.ingredient }}، {{ p.applied_on }}){{ '؛ ' if not loop.last }}{% else %}لا يوجد{% endfor %}</p>
+{% for d in docs %}<a href="/uploads/{{ d.filename }}">{{ d.title }}</a> {% endfor %}</div>
+{% set url = '/lab/request/%d'|format(r.id) %}
+{% if r.status=='requested' %}{{ action(url,'accept','قبول الطلب',csrf) }}{{ action(url,'reject','رفض',csrf,cls='ghost') }}
+{% elif r.status=='accepted' %}<form method="post" class="panel form">{{ token(csrf) }}<h2>تسجيل العينة</h2>{{ field('sample_code','رمز العينة') }}{{ field('sampled_on','تاريخ أخذها','date',today) }}<button class="btn" name="do" value="sample">حفظ</button></form>
+{% elif r.status in ('sampled','completed') %}
+<form method="post" enctype="multipart/form-data" class="panel form">{{ token(csrf) }}<h2>{{ 'إصدار تصحيح' if history else 'إدخال النتيجة' }}</h2>
+<p class="warn">النتيجة لا تُعدل ولا تُحذف بعد الإصدار. التصحيح ينشئ إصداراً جديداً ظاهراً للعموم.</p>
+{{ field('tested_on','تاريخ التحليل','date',today) }}{{ field('standard','المرجع المعتمد للحدود القصوى') }}
+<div class="scroll"><table><tr><th>المادة المفحوصة</th><th>المقاس</th><th>الحد الأقصى</th><th>الوحدة</th></tr>{% for i in range(8) %}<tr><td><input name="substance"></td><td><input name="measured" type="number" step="any" min="0"></td><td><input name="limit" type="number" step="any" min="0"></td><td><input name="unit" value="mg/kg"></td></tr>{% endfor %}</table></div>
+{{ select('conclusion','الحكم',[('','— اختر —'),('conform','مطابق'),('nonconform','غير مطابق')]) }}
+{{ field('report','تقرير الفحص (PDF أو صورة)','file','',not history) }}
+{% if history %}{{ field('reason','سبب التصحيح') }}{% endif %}
+<button class="btn" name="do" value="result">إصدار النتيجة</button></form>
+{% endif %}
+{% for h in history %}<div class="panel"><h3>الإصدار {{ h.version }} · {{ 'مطابق' if h.conclusion=='conform' else 'غير مطابق' }}</h3><p>{{ h.created_at }} · {{ h.correction_reason or 'الإصدار الأصلي' }} · <a href="/uploads/{{ h.report }}">التقرير</a></p>{% for i in items[h.id] %}<p class="muted">{{ i.substance }}: {{ i.measured }} / {{ i.limit_value }} {{ i.unit }}</p>{% endfor %}</div>{% endfor %}
+{% endblock %}

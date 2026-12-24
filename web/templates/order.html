@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% from 'ui.html' import token, field, badge %}
+{% block main %}
+{% set names = {'pending':'بانتظار المزارع','countered':'عرض مقابل بانتظار المشتري','accepted':'مقبول','shipped':'تم الشحن','completed':'مكتمل','rejected':'مرفوض','cancelled':'ملغى'} %}
+{% set acts = {'create':'إنشاء الطلب','accept':'قبول','counter':'عرض مقابل','reject':'رفض','cancel':'إلغاء','ship':'تأكيد الشحن','receive':'تأكيد الاستلام'} %}
+<h1>الطلب #{{ o.id }}: {{ names[o.status] }}</h1>
+<div class="panel"><dl><dt>المحصول</dt><dd><a href="/verify/{{ c.batch_code }}">{{ c.crop_type }} {{ c.variety }}</a> {{ badge(s) }}</dd><dt>الكمية</dt><dd>{{ o.qty_kg|n }} كجم</dd><dt>سعر الكيلو</dt><dd>{{ o.price|n }} د.ل</dd><dt>الإجمالي</dt><dd><b>{{ (o.qty_kg*o.price)|n }} د.ل</b></dd><dt>البائع</dt><dd>{{ c.seller }} · {{ c.seller_phone }}</dd><dt>المشتري</dt><dd>{{ buyer.name }} · {{ buyer.phone }}</dd><dt>ملاحظة</dt><dd>{{ o.note or '—' }}</dd></dl></div>
+{% if allowed %}<div class="panel row">
+{% for a in allowed %}<form method="post" class="inline">{{ token(csrf) }}{% if a=='counter' %}<input name="price" type="number" step="any" min="0.01" placeholder="السعر المقابل" required>{% endif %}<button class="btn {{ 'ghost' if a in ('reject','cancel') }}" name="do" value="{{ a }}">{{ acts[a] }}</button></form>{% endfor %}</div>{% endif %}
+<div class="panel"><h2>سجل التفاوض والحالة</h2>{% for e in events %}<p>{{ e.created_at }} · {{ e.name }}: {{ acts[e.action] }} ({{ e.price|n }} د.ل)</p>{% endfor %}<p class="muted">الدفع بين الطرفين يتم خارج المنصة حالياً.</p></div>
+{% endblock %}

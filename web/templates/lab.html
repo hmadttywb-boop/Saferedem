@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block main %}
+<h1>لوحة المختبر</h1>
+<section class="stats"><div><b>{{ rows|selectattr('status','equalto','requested')|list|length }}</b>طلبات جديدة</div><div><b>{{ rows|selectattr('status','in',['accepted','sampled'])|list|length }}</b>قيد العمل</div><div><b>{{ rows|selectattr('status','equalto','completed')|list|length }}</b>مكتملة</div></section>
+<div class="panel"><h2>طلبات الفحص</h2><div class="scroll"><table><tr><th>#</th><th>المحصول</th><th>المزرعة</th><th>الدفعة</th><th>العينة</th><th>الحالة</th></tr>
+{% for r in rows %}<tr><td><a href="/lab/request/{{ r.id }}">{{ r.id }}</a></td><td>{{ r.crop_type }}</td><td>{{ r.farm }} - {{ r.city }}</td><td><code>{{ r.batch_code[:8] }}</code></td><td>{{ r.sample_code or '—' }}</td><td><a class="btn small" href="/lab/request/{{ r.id }}">{{ {'requested':'جديد','accepted':'مقبول','sampled':'أدخل النتيجة','completed':'مكتمل','rejected':'مرفوض'}[r.status] }}</a></td></tr>{% else %}<tr><td colspan="6">لا توجد طلبات</td></tr>{% endfor %}</table></div></div>
+{% endblock %}

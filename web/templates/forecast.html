@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block main %}
+<h1>التنبؤ بالفائض والتلف</h1>
+<p class="panel">هذا <b>تقدير بقواعد ثابتة وليس ذكاءً اصطناعياً</b>. الأرقام إرشادية ولا تغني عن معاينة المحصول.</p>
+<section class="stats"><div><b>{{ rows|selectattr('level','in',['high','expired'])|list|length }}</b>أولوية عالية</div><div><b>{{ rows|selectattr('surplus')|list|length }}</b>يتوقع فيها فائض</div><div><b>{{ rows|selectattr('cold')|list|length }}</b>تحتاج تبريداً</div></section>
+<div class="grid">{% for a in rows %}<div class="panel risk {{ a.level }}">
+<h3>{{ a.crop.icon }} {{ a.crop.crop_type }} · {{ a.crop.farm }}</h3><b class="lvl {{ a.level }}">{{ a.label }}</b>{% if a.cold %} <span class="badge pending">يحتاج تبريداً</span>{% endif %}
+<p>المتبقي {{ a.crop.remaining|n }} كجم · منذ الحصاد {{ a.age }} يوم · متبقٍ تقديرياً {{ a.left|n }} يوم<br>
+معدل البيع: {{ (a.rate|round(1)|string + ' كجم/يوم') if a.rate is not none else 'غير معروف' }} · الطلب المسجل: {{ a.demand|n }} كجم<br>
+الفائض المتوقع: <b>{{ (a.surplus|n|string + ' كجم') if a.surplus is not none else 'لا يمكن تقديره بعد' }}</b></p>
+<p>الثقة: <b>{{ a.confidence }}</b>{% if a.missing %} (تقدير أولي)<br><small>ينقص: {{ a.missing|join('، ') }}</small>{% endif %}</p>
+{% if a.reasons %}<small>{{ a.reasons|join('، ') }}</small>{% endif %}
+{% if user.role=='farmer' %}<p><a class="btn small" href="/farmer/surplus/{{ a.crop.id }}">اختر مسار التصريف</a></p>{% endif %}
+</div>{% else %}<p class="muted">لا توجد محاصيل للتحليل.</p>{% endfor %}</div>
+{% endblock %}

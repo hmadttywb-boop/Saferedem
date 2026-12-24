@@ -1,0 +1,40 @@
+{% macro token(csrf) %}<input type="hidden" name="csrf" value="{{ csrf() }}">{% endmacro %}
+
+{% macro badge(s) %}<span class="badge {{ s[0] }}">{{ s[1] }}</span>{% endmacro %}
+
+{% macro field(name, label, type='text', value='', required=true, attrs='') %}
+<label>{{ label }}<input type="{{ type }}" name="{{ name }}" value="{{ value if value is not none else '' }}" {% if required %}required{% endif %} {% if type=='number' %}step="any" min="{{ -40 if 'temp' in name else 0 }}"{% endif %} {{ attrs|safe }}></label>
+{% endmacro %}
+
+{% macro select(name, label, options, value='', empty=none) %}
+<label>{{ label }}<select name="{{ name }}">{% if empty is not none %}<option value="">{{ empty }}</option>{% endif %}
+{% for k, v in options %}<option value="{{ k }}" {% if k|string == value|string %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+{% endmacro %}
+
+{% macro city(value='', empty=none) %}
+<label>المدينة<select name="city">{% if empty is not none %}<option value="">{{ empty }}</option>{% endif %}
+{% for c in CITIES %}<option {% if c==value %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+{% endmacro %}
+
+{% macro bars(rows, unit='') %}
+{% if rows %}{% set top = rows|map(attribute='v')|max or 1 %}
+<div class="bars">{% for r in rows %}<div><span>{{ r['label'] }}</span><i><em style="width:{{ (r['v']/top*100)|round(1) }}%"></em></i><b>{{ r['v']|n }} {{ unit }}</b></div>{% endfor %}</div>
+{% else %}<p class="muted">لا توجد بيانات بعد.</p>{% endif %}
+{% endmacro %}
+
+{% macro action(url, do, label, csrf, id=none, cls='') %}
+<form method="post" action="{{ url }}" class="inline">{{ token(csrf) }}{% if id %}<input type="hidden" name="id" value="{{ id }}">{% endif %}<button class="btn small {{ cls }}" name="do" value="{{ do }}">{{ label }}</button></form>
+{% endmacro %}
+
+{% macro card(c, s) %}
+<article class="product">
+  <a href="/crop/{{ c.id }}">
+  {% if c.photo %}<img src="/uploads/{{ c.photo }}" alt="{{ c.crop_type }}" loading="lazy">{% else %}<div class="ph-img"><span>{{ c.icon }}</span><small>لا توجد صورة</small></div>{% endif %}
+  <div class="body">
+    <h3>{{ c.crop_type }} {{ c.variety }}</h3>{{ badge(s) }}
+    <p class="price">{{ c.price|n }} <small>د.ل / كجم</small></p>
+    <p class="muted">{{ c.remaining|n }} كجم · {{ c.city }}<br>حصاد {{ c.harvest_date }}<br>{{ c.seller }}</p>
+    <span class="btn small">طلب شراء</span>
+  </div></a>
+</article>
+{% endmacro %}

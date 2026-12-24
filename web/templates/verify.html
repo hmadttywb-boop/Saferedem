@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% from 'ui.html' import badge %}
+{% block main %}
+{% if not c %}
+<form class="panel form narrow"><h1>تحقق من منتج</h1><p>امسح رمز QR بكاميرا هاتفك، أو أدخل رمز الدفعة.</p><label>رمز الدفعة<input name="code" required></label><button class="btn">تحقق</button></form>
+{% else %}
+<div class="verdict {{ s[0] }}"><h1>{{ s[1] }}</h1>
+  <p>{% if s[0]=='ok' %}الحكم يخص المواد المذكورة أدناه وعينة هذه الدفعة فقط.{% elif s[0]=='fail' %}لا تستهلك هذا المنتج ولا توزعه.{% else %}لا توجد نتيجة سارية تثبت مطابقة هذه الدفعة.{% endif %}</p></div>
+{% if phi %}<p class="flash bad">تنبيه: تم الحصاد قبل انتهاء فترة الأمان للمبيد «{{ phi }}» حسب سجل المزارع.</p>{% endif %}
+<div class="two">
+  <div class="panel"><dl><dt>المزرعة</dt><dd>{{ c.farm }}، {{ c.city }}</dd><dt>المحصول</dt><dd>{{ c.crop_type }} {{ c.variety }}</dd><dt>تاريخ الحصاد</dt><dd>{{ c.harvest_date }}</dd>
+    <dt>تاريخ الفحص</dt><dd>{{ s[2].tested_on if s[2] else 'لم يُفحص' }}</dd><dt>المختبر</dt><dd>{{ s[2].lab if s[2] else '—' }}</dd><dt>رمز الدفعة</dt><dd><code>{{ c.batch_code }}</code></dd></dl></div>
+  <div class="panel center"><img src="/qr/{{ c.batch_code }}.svg" width="220" height="220" alt="رمز QR"><p class="muted ltr">{{ url }}</p><button class="btn small" data-print>طباعة</button></div>
+</div>
+{% for r in results %}
+<div class="panel"><h3>نتائج التحليل، الإصدار {{ r.version }} {% if loop.index0 and results[loop.index0-1].request_id == r.request_id %}<span class="badge none">استُبدل بإصدار أحدث</span>{% endif %}</h3>
+  <p>{{ r.lab }} · أخذت العينة {{ r.sampled_on }} ({{ r.sample_code }}) · حُللت {{ r.tested_on }}<br>المرجع: {{ r.standard }} · الحكم: <b>{{ 'مطابق' if r.conclusion=='conform' else 'غير مطابق' }}</b></p>
+  {% if r.correction_reason %}<p class="warn">سبب التصحيح: {{ r.correction_reason }}</p>{% endif %}
+  <div class="scroll"><table><tr><th>المادة</th><th>المقاس</th><th>الحد</th><th>الوحدة</th></tr>{% for i in items[r.id] %}<tr class="{{ 'over' if i.measured > i.limit_value }}"><td>{{ i.substance }}</td><td>{{ i.measured }}</td><td>{{ i.limit_value }}</td><td>{{ i.unit }}</td></tr>{% endfor %}</table></div>
+  <p class="muted">بصمة السجل: <code>{{ r.hash[:24] }}</code></p></div>
+{% endfor %}
+<div class="panel"><h3>المبيدات المسجلة من المزارع</h3>
+  <div class="scroll"><table><tr><th>المبيد</th><th>المادة الفعالة</th><th>التاريخ</th><th>فترة الأمان</th></tr>{% for p in pests %}<tr><td>{{ p.name }}</td><td>{{ p.ingredient }}</td><td>{{ p.applied_on }}</td><td>{{ p.phi_days }} يوم</td></tr>{% else %}<tr><td colspan="4">لم يسجل المزارع أي استخدام (هذا لا يثبت عدم الاستخدام)</td></tr>{% endfor %}</table></div></div>
+{% endif %}
+{% endblock %}
